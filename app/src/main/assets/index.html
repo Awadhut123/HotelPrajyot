@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>हॉटेल प्रज्योत</title>
+<meta name="claude:search" content="Prototype ordering app for a Marathi mess and snacks hotel. Customers order tiffin and breakfast and see totals; the owner manages orders, customers, reports and WhatsApp messages.">
+<style>
+:root{color-scheme:light;--m:#8c0f17;--g:#0f5a24;--y:#ffd329;--bg:#fff6d6;--card:#fff;--ink:#2a1508}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1d1008;--card:#2e1b10;--ink:#fdf0cf}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--m);color:#fff;text-align:center;padding:calc(14px + env(safe-area-inset-top)) 12px 14px;border-bottom:6px solid var(--y)}
+h1{margin:0;font-size:1.8rem}header p{margin:2px 0 0;color:var(--y)}
+main{max-width:460px;margin:auto;padding:12px}
+h2{font-size:1.1rem;margin:18px 0 8px}
+.card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px;border-left:6px solid var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrap{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+small{display:block;opacity:.8}
+button,input,textarea,select,.btn{font:inherit;border-radius:9px;border:1px solid #b98a3a;padding:8px 11px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
+input,textarea,select{width:100%;margin-bottom:8px;cursor:auto}
+.on{background:var(--g);color:#fff;border-color:var(--g)}
+.main{width:100%;background:var(--m);color:#fff;border:0;font-weight:700;padding:12px}
+#msg{position:sticky;bottom:8px;background:var(--y);color:#2a1508;border-radius:8px;padding:8px;font-weight:700}
+#msg:empty{display:none}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+@media print{header,button,.btn,input,select{display:none!important}body{background:#fff;color:#000}.card{background:#fff;break-inside:avoid}body[data-print="day"] .month,body[data-print="month"] .day{display:none!important}}
+</style>
+</head>
+<body>
+<header><h1>हॉटेल प्रज्योत</h1><p>मेस & स्नॅक्स · चव घरची, सेवा आमची!</p></header>
+<main><div id="app"></div><p id="msg" role="status"></p></main>
+<script>
+const KEY="prajyot-v2", NAMES=["पोळी-भाजी डब्बा","पोहे / उपमा","इडली सांबार","चहा"];
+let db={wa:"",pin:"1234",rates:[70,25,40,10],off:[],menu:"",customers:[{name:"डेमो मेंबर",phone:"9000000000",addr:"डेमो पत्ता",dob:"",pin:"0000"}],orders:[]};
+try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){}
+db.notes=db.notes||[];db.code=db.code||"9999";
+let forgot=false,askId=null;
+function note(phone,text,key){if(key&&db.notes.some(n=>n.key===key))return;db.notes.push({phone,text,key,at:ymd()});save()}
+function birthdays(){db.customers.forEach(c=>{if(c.dob&&c.dob.slice(5)===ymd().slice(5))note(c.phone,`${c.name}, वाढदिवसाच्या हार्दिक शुभेच्छा! 🎂`,"b"+c.phone+ymd().slice(0,4))})}
+function ownerCancel(id){const o=db.orders.find(o=>o.id===id);o.status="रद्द";note(o.phone,`तुमची ऑर्डर #${o.id} (${o.date} ${tm(o.time)}) मालकाने रद्द केली.`);askId=null;setTimeout(render,300)}
+function resetPin(){if(val("rc")!==db.code)return say("Recovery code चुकीचा.");if(!/^\d{4}$/.test(val("np")))return say("४ अंकी नवीन PIN टाका.");db.pin=val("np");forgot=false;save();render();say("PIN बदलला. आता लॉगिन करा.")}
+function forgotBox(){if(loginAs==="customer")return `<div class="wrap">${link(db.wa,"मी माझा PIN विसरलो. कृपया पाठवा.","PIN विसरलात? मालकाला कळवा")}</div>`;return forgot?`${inp("rc","Recovery code (डेमो 9999)")}${inp("np","नवीन ४ अंकी PIN","","password")}<button class="main" onclick="resetPin()">PIN बदला</button>`:`<div class="wrap">${btn("PIN विसरलात?","forgot=true;render()")}</div>`}
+let editId=null,user=null,loginAs="customer",tab="orders",qty=[0,0,0,0],form={},day=null;
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const ymd=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const say=t=>$("msg").textContent=t;
+const wa=(phone,text)=>`https://wa.me/${phone?"91"+phone:""}?text=${encodeURIComponent(text)}`;
+const link=(phone,text,label,extra="")=>`<a class="btn" target="_blank" rel="noopener" href="${esc(wa(phone,text))}" ${extra}>${label}</a>`;
+const items=o=>o.q.map((q,i)=>q?NAMES[i]+" × "+q:"").filter(Boolean).join(", ");
+const sum=a=>a.reduce((t,o)=>t+o.total,0);
+const live=()=>db.orders.filter(o=>o.status!=="रद्द");
+const total=()=>qty.reduce((t,q,i)=>t+q*db.rates[i],0);
+const btn=(label,js,on)=>`<button class="${on?"on":""}" onclick="${js}">${label}</button>`;
+const inp=(id,ph,v="",type="text")=>`<input id="${id}" type="${type}" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}">`;
+
+function keep(){["date","time","cph"].forEach(k=>{if($(k))form[k]=$(k).value})}
+function render(){$("app").innerHTML=!user?login():user==="owner"?owner():customer()}
+function go(t){tab=t;say("");render()}
+const tm=t=>{const[h,m]=t.split(":").map(Number);return(h<12?"सकाळी":h<16?"दुपारी":h<19?"संध्याकाळी":"रात्री")+" "+(h%12||12)+":"+String(m).padStart(2,"0")};
+function timeBox(v){const a=[];for(let n=360;n<=1320;n+=15)a.push(String(n/60|0).padStart(2,"0")+":"+String(n%60).padStart(2,"0"));if(v&&!a.includes(v))a.push(v);return `<select id="time" aria-label="वेळ"><option value="">वेळ निवडा</option>${a.sort().map(t=>`<option value="${t}" ${t===v?"selected":""}>${tm(t)}</option>`).join("")}</select>`}
+function stopEdit(){editId=null;qty=[0,0,0,0];form={};say("");render()}
+function logout(){editId=null;user=null;qty=[0,0,0,0];form={};tab="orders";say("");render()}
+
+function login(){return `<div class="wrap">${btn("मेंबर लॉगिन","loginAs='customer';say('');render()",loginAs==="customer")}${btn("मालक लॉगिन","loginAs='owner';say('');render()",loginAs==="owner")}</div>
+${loginAs==="customer"?inp("ph","मोबाईल नंबर","","tel"):""}${inp("pin","PIN","","password")}
+<button class="main" onclick="doLogin()">लॉगिन</button>${forgotBox()}
+<small>पहिल्यांदा: मालक PIN 1234 (सेटिंगमध्ये लगेच बदला)</small>`}
+function doLogin(){
+ if(loginAs==="owner"){if(val("pin")!==db.pin)return say("PIN चुकीचा आहे.");user="owner"}
+ else{const c=db.customers.find(c=>c.phone===val("ph")&&c.pin===val("pin"));if(!c)return say("नंबर किंवा PIN चुकीचा. नवीन असाल तर मालकाकडून नोंदणी करून घ्या.");user=c.phone}
+ say("");render()}
+
+function customer(){
+ const c=db.customers.find(c=>c.phone===user), mine=db.orders.filter(o=>o.phone===user).reverse();
+ return `<div class="row"><b>नमस्कार, ${esc(c.name)}</b>${btn("लॉगआउट","logout()")}</div>
+${db.notes.some(n=>n.phone===user)?`<h2>🔔 सूचना</h2>${db.notes.filter(n=>n.phone===user).slice(-5).reverse().map(n=>`<div class="card n"><pre>${esc(n.text)}</pre><small>${n.at}</small></div>`).join("")}`:""}
+${db.menu?`<h2>आजचा मेनू</h2><div class="card"><pre>${esc(db.menu)}</pre></div>`:""}
+<h2>ऑर्डर</h2>${NAMES.map((n,i)=>`<div class="card row"><div><b>${n}</b><small>₹${db.rates[i]}${db.off.includes(i)?" · संपले":""}</small></div>
+<div class="row">${db.off.includes(i)?"":btn("−",`add(${i},-1)`)+`<b>${qty[i]}</b>`+btn("+",`add(${i},1)`)}</div></div>`).join("")}
+<label>कोणत्या दिवशी<input id="date" type="date" min="${ymd()}" value="${form.date||ymd(1)}"></label>
+<label>किती वाजता पाहिजे${timeBox(form.time)}</label>
+<button class="main" onclick="place()">${editId?"ऑर्डर #"+editId+" अपडेट करा":"ऑर्डर करा"} · एकूण ₹${total()}</button>
+${editId?`<div class="wrap">${btn("बदल नको","stopEdit()")}</div>`:""}
+${mine.length?`<div class="wrap">${btn("मागची ऑर्डर पुन्हा निवडा","again()")}</div>`:""}
+<h2>माझ्या ऑर्डर्स</h2>${mine.map(o=>`<div class="card"><b>${o.date} · ${tm(o.time)} · ₹${o.total}</b><small>${items(o)}</small><small>${o.status} · ${o.paid?"पैसे दिले":"पैसे बाकी"}</small>
+<div class="wrap">${o.status==="नवीन"?link(db.wa,`ऑर्डर #${o.id}: ${c.name}\n${items(o)}\n${o.date} ${tm(o.time)}\nएकूण ₹${o.total}`,"WhatsApp वर पाठवा")+btn("बदला",`again(${o.id})`)+btn("रद्द करा",`cancel(${o.id})`):""}
+${o.status==="रद्द"?link(db.wa,`ऑर्डर #${o.id} रद्द केली आहे. - ${c.name}`,"रद्द झाल्याचे कळवा"):""}</div></div>`).join("")||"<small>अजून ऑर्डर नाही.</small>"}`}
+function add(i,d){keep();qty[i]=Math.max(0,qty[i]+d);render()}
+function again(id){const o=id?db.orders.find(o=>o.id===id):db.orders.filter(o=>o.phone===user).pop();qty=o.q.map((q,i)=>db.off.includes(i)?0:q);editId=o.status==="नवीन"?o.id:null;form=editId?{date:o.date,time:o.time}:{};render();say(editId?"बदल करा आणि अपडेट दाबा.":"जुनी ऑर्डर भरली. बदल करून नवीन ऑर्डर करा.");scrollTo(0,0)}
+function create(phone,date,time){const e=db.orders.find(o=>o.id===editId);if(e){Object.assign(e,{date,time,q:[...qty],total:total(),paid:e.paid&&e.total===total()});editId=null;qty=[0,0,0,0];form={};save();return}db.orders.push({id:db.orders.length+1,phone,date,time,q:[...qty],total:total(),status:"नवीन",paid:false});qty=[0,0,0,0];form={};save()}
+function place(){
+ const d=val("date"),t=val("time");
+ if(!total())return say("किमान एक पदार्थ निवडा.");
+ if(!d||d<ymd()||!t)return say("योग्य तारीख आणि वेळ निवडा.");
+ const changed=editId;create(user,d,t);render();say((changed?"ऑर्डर बदलली.":"ऑर्डर नोंदली.")+" खाली 'WhatsApp वर पाठवा' दाबा.")}
+function cancel(id){const o=db.orders.find(o=>o.id===id);if(o.status!=="नवीन")return;o.status="रद्द";if(editId===id){editId=null;qty=[0,0,0,0];form={}}save();render()}
+
+function owner(){
+ const tabs=[["orders","ऑर्डर्स"],["cust","मेंबर"],["msg","मेसेज"],["exp","खर्च"],["rep","रिपोर्ट"],["set","सेटिंग"]];
+ return `<div class="wrap">${tabs.map(([k,n])=>btn(n,`go('${k}')`,tab===k)).join("")}${btn("लॉगआउट","logout()")}</div>`+({orders,cust,msg:messages,exp:expense,rep:report,set:settings})[tab]()}
+const who=p=>db.customers.find(c=>c.phone===p)||{name:p,addr:""};
+const pick=()=>`<input type="date" aria-label="तारीख" value="${day||ymd(1)}" onchange="day=this.value;render()">`;
+function orders(){
+ const d=day||ymd(1),list=live().filter(o=>o.date===d).sort((a,b)=>a.time.localeCompare(b.time));
+ return `${pick()}<b>${list.length} ऑर्डर · एकूण ₹${sum(list)}</b><small>${NAMES.map((n,i)=>n+": "+list.reduce((t,o)=>t+o.q[i],0)).join(" · ")}</small>
+${list.map(o=>{const c=who(o.phone);return `<div class="card"><div class="row"><b>${tm(o.time)} · ${esc(c.name)}</b><b>₹${o.total}</b></div><small>${items(o)}</small><small>${o.phone} · ${esc(c.addr)}</small>
+<div class="wrap">${link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर तयार आहे (order ready). रक्कम ₹${o.total}. - हॉटेल प्रज्योत`,o.status==="तयार"?"तयार ✓ पुन्हा कळवा":"तयार, कळवा",`onclick="ready(${o.id})"`)}${btn(o.paid?"पैसे मिळाले ✓":"पैसे बाकी",`paid(${o.id})`,o.paid)}${askId===o.id?link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर #${o.id} रद्द करावी लागली. क्षमस्व. - हॉटेल प्रज्योत`,"नक्की रद्द, कळवा",`onclick="ownerCancel(${o.id})"`):btn("रद्द करा",`askId=${o.id};render()`)}</div></div>`}).join("")||"<p>या दिवशी ऑर्डर नाही.</p>"}
+<h2>फोन / WhatsApp ऑर्डर जोडा</h2>
+<select id="cph" aria-label="मेंबर">${db.customers.map(c=>`<option value="${esc(c.phone)}">${esc(c.name)}</option>`).join("")}</select>
+${NAMES.map((n,i)=>`<label>${n}<input type="number" min="0" id="m${i}"></label>`).join("")}${timeBox("")}
+<button class="main" onclick="manual()">ऑर्डर जोडा</button>`}
+function ready(id){const o=db.orders.find(o=>o.id===id);o.status="तयार";note(o.phone,`तुमची ऑर्डर #${o.id} तयार आहे. रक्कम ₹${o.total}.`);save();setTimeout(render,300)}
+function paid(id){const o=db.orders.find(o=>o.id===id);o.paid=!o.paid;save();render()}
+function manual(){
+ qty=NAMES.map((n,i)=>Math.max(0,parseInt($("m"+i).value)||0));
+ if(!total()||!val("time")||!val("cph")){qty=[0,0,0,0];return say("मेंबर, पदार्थ आणि वेळ भरा.")}
+ create(val("cph"),day||ymd(1),val("time"));render();say("ऑर्डर जोडली.")}
+
+function cust(){return `<h2>मेंबर जोडा / बदला</h2>${inp("n","नाव")}${inp("p","मोबाईल (१० अंक)","","tel")}${inp("a","पत्ता")}<label>जन्मतारीख${inp("b","जन्मतारीख","","date")}</label>${inp("cp","लॉगिन PIN (४ अंक)")}
+<button class="main" onclick="addCust()">सेव्ह करा</button><h2>मेंबर (${db.customers.length})</h2>
+${db.customers.map((c,i)=>`<div class="card row"><div><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${esc(c.addr)}</small><small>जन्म: ${c.dob||"-"} · PIN ${esc(c.pin)}</small></div><div class="wrap">${btn("बदला",`edit(${i})`)}${link(c.phone,`${c.name}, तुमचा लॉगिन PIN: ${c.pin}`,"PIN पाठवा")}${btn("काढा",`delMember(${i})`)}</div></div>`).join("")}`}
+function edit(i){const c=db.customers[i];$("n").value=c.name;$("p").value=c.phone;$("a").value=c.addr;$("b").value=c.dob;$("cp").value=c.pin;scrollTo(0,0)}
+function addCust(){
+ const c={name:val("n"),phone:val("p"),addr:val("a"),dob:val("b"),pin:val("cp")};
+ if(!c.name||!/^\d{10}$/.test(c.phone)||!/^\d{4}$/.test(c.pin))return say("नाव, १० अंकी मोबाईल आणि ४ अंकी PIN भरा.");
+ const i=db.customers.findIndex(x=>x.phone===c.phone);i<0?db.customers.push(c):db.customers[i]=c;save();birthdays();render();say("सेव्ह झाले.")}
+
+let post="";
+function messages(){
+ const born=db.customers.filter(c=>c.dob&&c.dob.slice(5)===ymd().slice(5));
+ return `<h2>आजचे वाढदिवस</h2>${born.map(c=>`<div class="card row"><b>${esc(c.name)}</b>${link(c.phone,`${c.name}, वाढदिवसाच्या हार्दिक शुभेच्छा! 🎂 - हॉटेल प्रज्योत`,"शुभेच्छा पाठवा")}</div>`).join("")||"<small>आज कोणाचा वाढदिवस नाही.</small>"}
+<h2>मेनू / सणाची पोस्ट</h2><textarea id="post" rows="5" placeholder="आजचा मेनू किंवा सणाच्या शुभेच्छा लिहा">${esc(post||db.menu)}</textarea>
+<label>मेनूचा फोटो<input type="file" id="img" accept="image/*"></label><div class="wrap">${btn("फोटो + मेनू शेअर करा","shareImg()")}</div>
+<div class="wrap"><a class="btn on" target="_blank" rel="noopener" href="#" onclick="return publish(this)">मेनू टाका + WhatsApp वर पाठवा</a>${btn("WhatsApp लिंक तयार करा","post=val('post');render()")}${btn("सण शुभेच्छा नमुना","post='सणाच्या हार्दिक शुभेच्छा! - हॉटेल प्रज्योत';render()")}</div>
+${post?db.customers.map(c=>`<div class="card row"><b>${esc(c.name)}</b>${link(c.phone,post,"पाठवा")}</div>`).join(""):""}`}
+function publish(a){const t=val("post");if(!t){say("आधी मेनू लिहा.");return false}db.menu=post=t;db.customers.forEach(c=>note(c.phone,"आजचा मेनू:\n"+t));save();a.href=wa("",t);setTimeout(()=>{render();say("ॲपवर सर्वांना सूचना गेली. WhatsApp मध्ये broadcast list किंवा group निवडा.")},300);return true}
+
+function report(){
+ const d=day||ymd(1),m=d.slice(0,7),D=live().filter(o=>o.date===d),M=live().filter(o=>o.date.startsWith(m));
+ const got=a=>sum(a.filter(o=>o.paid));
+ const box=(t,a)=>`<h2>${t}</h2><div class="card"><b>${a.length} ऑर्डर · ${new Set(a.map(o=>o.phone)).size} मेंबर</b><small>विक्री ₹${sum(a)} · जमा ₹${got(a)} · बाकी ₹${sum(a)-got(a)}</small>${NAMES.map((n,i)=>`<small>${n}: ${a.reduce((t,o)=>t+o.q[i],0)}</small>`).join("")}</div>`;
+ const reg=db.customers.map(c=>{const a=M.filter(o=>o.phone===c.phone);return{c,days:new Set(a.map(o=>o.date)).size,a}}).filter(x=>x.days).sort((x,y)=>y.days-x.days);
+ const bar=`<div class="wrap">${btn("दिवसाचा PDF",`pdf('day')`)}${btn("महिन्याचा PDF",`pdf('month')`)}${link(db.wa,summary(d,d)+"\n\n"+summary(m,"महिना "+m),"रिपोर्ट WhatsApp वर घ्या")}</div>`;
+ return pick()+bar+money("day",d,d)+money("month",m,"महिना "+m)+box("दिवस "+d,D).replace("<h2>",'<h2 class="day">').replace('class="card"','class="card day"')+box("महिना "+m,M).replace("<h2>",'<h2 class="month">').replace('class="card"','class="card month"')+`<h2 class="month">मेंबर (महिना)</h2>${reg.map(x=>`<div class="card row month"><div><b>${esc(x.c.name)}</b><small>${x.days} दिवस${x.days>=5?" · नियमित":""}</small></div><b>₹${sum(x.a)}<small>बाकी ₹${sum(x.a)-got(x.a)}</small></b></div>`).join("")||"<small>माहिती नाही.</small>"}`}
+
+function settings(){return `<h2>दर आणि उपलब्धता</h2>${NAMES.map((n,i)=>`<label>${n} (₹)<input type="number" min="0" id="r${i}" value="${db.rates[i]}"></label><div class="wrap">${btn(db.off.includes(i)?"संपले":"उपलब्ध",`toggle(${i})`,!db.off.includes(i))}</div>`).join("")}
+<label>हॉटेल WhatsApp (१० अंक)${inp("hw","WhatsApp नंबर",db.wa,"tel")}</label><label>नवीन मालक PIN${inp("op","रिकामे ठेवल्यास तोच")}</label><label>Recovery code (PIN विसरल्यास)${inp("code","Recovery code",db.code)}</label>
+<button class="main" onclick="saveSet()">सेव्ह करा</button><h2>Backup</h2><div class="wrap">${btn("Backup डाउनलोड","backup()")}</div><label>Backup परत आणा<input type="file" accept=".json" onchange="restore(this)"></label>`}
+function toggle(i){db.off=db.off.includes(i)?db.off.filter(x=>x!==i):[...db.off,i];save();render()}
+function saveSet(){db.rates=NAMES.map((n,i)=>Math.max(0,+$("r"+i).value||0));db.wa=val("hw");db.pin=val("op")||db.pin;db.code=val("code")||db.code;save();render();say("सेव्ह झाले.")}
+db.tx=db.tx||[];
+function expense(){const d=day||ymd();return `<h2>खर्च / इतर जमा</h2><input type="date" aria-label="तारीख" value="${d}" onchange="day=this.value;render()">
+<select id="tt" aria-label="प्रकार"><option>खर्च</option><option>जमा</option></select>${inp("tn","तपशील (भाजी, गॅस, पगार, मासिक फी)")}${inp("ta","रक्कम ₹","","number")}
+<button class="main" onclick="addTx()">जोडा</button>${db.tx.filter(t=>t.date===d).map(t=>`<div class="card row"><div><b>${t.type} ₹${t.amt}</b><small>${esc(t.note)}</small></div>${btn("काढा",`delTx(${t.id})`)}</div>`).join("")}`}
+function addTx(){const a=+val("ta");if(!(a>0)||!val("tn"))return say("तपशील आणि रक्कम भरा.");day=day||ymd();db.tx.push({id:Date.now(),date:day,type:val("tt"),note:val("tn"),amt:a});save();render();say("जोडले.")}
+function delTx(id){if(!confirm("नोंद काढायची?"))return;db.tx=db.tx.filter(t=>t.id!==id);save();render()}
+function delMember(i){if(!confirm("मेंबर काढायचा?"))return;db.customers.splice(i,1);save();render()}
+function calc(p){const o=live().filter(o=>o.date.startsWith(p)&&o.paid),t=db.tx.filter(t=>t.date.startsWith(p));const sale=sum(o),other=t.filter(x=>x.type==="जमा").reduce((a,x)=>a+x.amt,0),exp=t.filter(x=>x.type==="खर्च").reduce((a,x)=>a+x.amt,0);return{sale,other,exp,net:sale+other-exp,t}}
+const summary=(p,title)=>{const c=calc(p);return `हॉटेल प्रज्योत - ${title}\nऑर्डर जमा: ₹${c.sale}\nइतर जमा: ₹${c.other}\nखर्च: ₹${c.exp}\nनफा/तोटा: ₹${c.net}`};
+function money(cls,p,title){const c=calc(p);return `<h2 class="${cls}">हिशोब · ${title}</h2><div class="card ${cls}"><pre>${summary(p,title).split("\n").slice(1).join("\n")}</pre>${c.t.map(t=>`<small>${t.date} · ${t.type} · ${esc(t.note)} · ₹${t.amt}</small>`).join("")}</div>`}
+function pdf(k){document.body.dataset.print=k;window.AndroidApp?AndroidApp.print():window.print()}
+async function shareImg(){const f=$("img").files[0];if(!f)return say("आधी फोटो निवडा.");if(window.AndroidApp){const r=new FileReader(),t=val("post");r.onload=()=>AndroidApp.shareImage(r.result,t);return r.readAsDataURL(f)}const data={files:[f],text:val("post")};if(!navigator.canShare||!navigator.canShare(data))return say("या ब्राउझरमध्ये शेअर चालत नाही. WhatsApp मधून फोटो पाठवा.");try{await navigator.share(data)}catch(e){}}
+function backup(){if(window.AndroidApp)return AndroidApp.saveBackup(JSON.stringify(db),"prajyot-backup-"+ymd()+".json");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));a.download="prajyot-backup-"+ymd()+".json";a.click()}
+function restore(el){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.customers)||!Array.isArray(x.orders))throw 0;x.tx=x.tx||[];x.notes=x.notes||[];db=x;save();render();say("Backup परत आला.")}catch(e){say("ही backup file नाही.")}};r.readAsText(el.files[0])}
+birthdays();render();
+</script>
+</body>
+</html>
