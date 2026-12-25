@@ -59,7 +59,7 @@ class MainActivity : Activity() {
             picker = null
         } else if (code == 2 && uri != null) {
             contentResolver.openOutputStream(uri)?.use { it.write(backup.toByteArray()) }
-            toast("Backup सेव्ह झाला")
+            toast("File सेव्ह झाली")
         }
     }
 
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         fun saveBackup(json: String, name: String) = runOnUiThread {
             backup = json
             val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("application/json").putExtra(Intent.EXTRA_TITLE, name)
+                .setType(if (name.endsWith(".csv")) "text/csv" else "application/json").putExtra(Intent.EXTRA_TITLE, name)
             startActivityForResult(i, 2)
         }
 
@@ -87,7 +87,9 @@ class MainActivity : Activity() {
             val i = Intent(Intent.ACTION_SEND).setType("image/*")
                 .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            open(Intent.createChooser(i, "मेनू पाठवा"))
+            (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("msg", text))
+            open(Intent.createChooser(i, "पाठवा"))
         }
     }
 }

@@ -66,7 +66,7 @@ function timeBox(v){const a=[];for(let n=360;n<=1320;n+=15)a.push(String(n/60|0)
 function stopEdit(){editId=null;qty=[0,0,0,0];form={};say("");render()}
 function logout(){editId=null;user=null;qty=[0,0,0,0];form={};tab="orders";say("");render()}
 
-function login(){return `<div class="wrap">${btn("मेंबर लॉगिन","loginAs='customer';say('');render()",loginAs==="customer")}${btn("मालक लॉगिन","loginAs='owner';say('');render()",loginAs==="owner")}</div>
+function login(){return `<h2>${loginAs==="owner"?"मालक लॉगिन":"मेंबर लॉगिन"}</h2>
 ${loginAs==="customer"?inp("ph","मोबाईल नंबर","","tel"):""}${inp("pin","PIN","","password")}
 <button class="main" onclick="doLogin()">लॉगिन</button>${forgotBox()}
 <small>पहिल्यांदा: मालक PIN 1234 (सेटिंगमध्ये लगेच बदला)</small>`}
@@ -109,7 +109,7 @@ function orders(){
  const d=day||ymd(1),list=live().filter(o=>o.date===d).sort((a,b)=>a.time.localeCompare(b.time));
  return `${pick()}<b>${list.length} ऑर्डर · एकूण ₹${sum(list)}</b><small>${NAMES.map((n,i)=>n+": "+list.reduce((t,o)=>t+o.q[i],0)).join(" · ")}</small>
 ${list.map(o=>{const c=who(o.phone);return `<div class="card"><div class="row"><b>${tm(o.time)} · ${esc(c.name)}</b><b>₹${o.total}</b></div><small>${items(o)}</small><small>${o.phone} · ${esc(c.addr)}</small>
-<div class="wrap">${link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर तयार आहे (order ready). रक्कम ₹${o.total}. - हॉटेल प्रज्योत`,o.status==="तयार"?"तयार ✓ पुन्हा कळवा":"तयार, कळवा",`onclick="ready(${o.id})"`)}${btn(o.paid?"पैसे मिळाले ✓":"पैसे बाकी",`paid(${o.id})`,o.paid)}${askId===o.id?link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर #${o.id} रद्द करावी लागली. क्षमस्व. - हॉटेल प्रज्योत`,"नक्की रद्द, कळवा",`onclick="ownerCancel(${o.id})"`):btn("रद्द करा",`askId=${o.id};render()`)}</div></div>`}).join("")||"<p>या दिवशी ऑर्डर नाही.</p>"}
+<div class="wrap">${btn("तयार",`ready(${o.id})`,o.status==="तयार")}${link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर तयार आहे. रक्कम ₹${o.total}. - हॉटेल प्रज्योत`,"कळवा")}${btn("पैसे बाकी",`setPaid(${o.id},false)`,!o.paid)}${btn("पैसे जमा",`setPaid(${o.id},true)`,o.paid)}${askId===o.id?link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर #${o.id} रद्द करावी लागली. क्षमस्व. - हॉटेल प्रज्योत`,"नक्की रद्द, कळवा",`onclick="ownerCancel(${o.id})"`):btn("रद्द करा",`askId=${o.id};render()`)}</div></div>`}).join("")||"<p>या दिवशी ऑर्डर नाही.</p>"}
 <h2>फोन / WhatsApp ऑर्डर जोडा</h2>
 <select id="cph" aria-label="मेंबर">${db.customers.map(c=>`<option value="${esc(c.phone)}">${esc(c.name)}</option>`).join("")}</select>
 ${NAMES.map((n,i)=>`<label>${n}<input type="number" min="0" id="m${i}"></label>`).join("")}${timeBox("")}
@@ -167,6 +167,15 @@ function pdf(k){document.body.dataset.print=k;window.AndroidApp?AndroidApp.print
 async function shareImg(){const f=$("img").files[0];if(!f)return say("आधी फोटो निवडा.");if(window.AndroidApp){const r=new FileReader(),t=val("post");r.onload=()=>AndroidApp.shareImage(r.result,t);return r.readAsDataURL(f)}const data={files:[f],text:val("post")};if(!navigator.canShare||!navigator.canShare(data))return say("या ब्राउझरमध्ये शेअर चालत नाही. WhatsApp मधून फोटो पाठवा.");try{await navigator.share(data)}catch(e){}}
 function backup(){if(window.AndroidApp)return AndroidApp.saveBackup(JSON.stringify(db),"prajyot-backup-"+ymd()+".json");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));a.download="prajyot-backup-"+ymd()+".json";a.click()}
 function restore(el){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.customers)||!Array.isArray(x.orders))throw 0;x.tx=x.tx||[];x.notes=x.notes||[];db=x;save();render();say("Backup परत आला.")}catch(e){say("ही backup file नाही.")}};r.readAsText(el.files[0])}
+let taps=0;document.querySelector("header h1").onclick=()=>{if(user||++taps<5)return;taps=0;loginAs=loginAs==="owner"?"customer":"owner";say("");render()};
+function setPaid(id,v){const o=db.orders.find(o=>o.id===id);o.paid=v;o.paidOn=v?ymd():null;save();render()}
+const memberName=p=>(db.customers.find(c=>c.phone===p)||{}).name||"(काढलेला मेंबर)";
+const customer0=customer;customer=function(){return customer0()+`<h2>PIN बदला</h2>${inp("oldp","जुना PIN","","password")}${inp("newp","नवीन ४ अंकी PIN","","password")}<button class="main" onclick="changePin()">PIN बदला</button>`};
+function changePin(){const c=db.customers.find(c=>c.phone===user);if(val("oldp")!==c.pin)return say("जुना PIN चुकीचा आहे.");if(!/^\d{4}$/.test(val("newp")))return say("४ अंकी PIN टाका.");c.pin=val("newp");save();render();say("PIN बदलला.")}
+const messages0=messages;messages=function(){return messages0()+`<h2>शुभेच्छा संदेश</h2><textarea id="greet" rows="3" aria-label="शुभेच्छा" oninput="db.greet=this.value;save()">${esc(db.greet||"सणाच्या हार्दिक शुभेच्छा! - हॉटेल प्रज्योत")}</textarea><label>फोटो निवडा<input type="file" id="gimg" accept="image/*"></label><div class="wrap">${btn("WhatsApp / Instagram वर शेअर","shareGreet()")}</div><small>WhatsApp मध्ये broadcast list निवडा. Instagram साठी मजकूर copy होतो, caption मध्ये paste करा.</small>`};
+function shareGreet(){const f=$("gimg").files[0];if(!f)return say("आधी फोटो निवडा.");const r=new FileReader(),t=val("greet");r.onload=()=>AndroidApp.shareImage(r.result,t);r.readAsDataURL(f)}
+const report0=report;report=function(){const d=day||ymd(),list=(p,cls,title)=>`<h2 class="${cls}">जमा पैसे · ${title}</h2><div class="card ${cls}">${live().filter(o=>o.paid&&o.date.startsWith(p)).map(o=>`<small>${o.date} · ${esc(memberName(o.phone))} · ${o.phone} · ₹${o.total}</small>`).join("<br>")||"<small>नोंद नाही</small>"}</div>`;return report0()+list(d,"day",d)+list(d.slice(0,7),"month",d.slice(0,7))+`<div class="wrap">${btn("Excel (CSV) डाउनलोड","excel()")}</div>`};
+function excel(){const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const rows=[["प्रकार","तारीख","नाव / तपशील","मोबाईल","रक्कम","स्थिती"],...db.orders.map(o=>["ऑर्डर",o.date,memberName(o.phone),o.phone,o.total,o.status==="रद्द"?"रद्द":o.paid?"पैसे जमा":"पैसे बाकी"]),...db.tx.map(t=>[t.type,t.date,t.note,"",t.amt,""])];AndroidApp.saveBackup("\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"prajyot-hishob-"+ymd()+".csv")}
 birthdays();render();
 </script>
 </body>
