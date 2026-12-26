@@ -41,7 +41,7 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        web.loadUrl("file:///android_asset/index.html")
+        web.loadUrl("file:///android_asset/" + getString(R.string.start))
     }
 
     private fun open(i: Intent) {
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         fun shareImage(dataUrl: String, text: String) = runOnUiThread {
             val f = File(cacheDir, "menu.jpg")
             f.writeBytes(Base64.decode(dataUrl.substringAfter(","), Base64.DEFAULT))
-            val uri = FileProvider.getUriForFile(this@MainActivity, "com.prajyot.mess.files", f)
+            val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
             val i = Intent(Intent.ACTION_SEND).setType("image/*")
                 .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -1,0 +1,34 @@
+<!doctype html><html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>प्रज्योत मेंबर</title>
+<style>body{font-family:sans-serif;margin:0;background:#fbf6ea;color:#231a10}header{background:#8f1d1d;color:#fff;padding:16px;font-size:22px}main{padding:14px}input,button{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;font-size:16px}button{background:#8f1d1d;color:#fff;border:0;border-radius:10px}.c{background:#fff;border-radius:10px;padding:12px;margin:8px 0;white-space:pre-wrap}</style>
+<header>हॉटेल प्रज्योत</header><main>
+<div id="login"><input id="ph" inputmode="numeric" placeholder="मोबाईल नंबर"><input id="pin" type="password" inputmode="numeric" placeholder="६ अंकी PIN"><button onclick="login()">लॉगिन</button></div>
+<div id="app" hidden><h3>🔔 सूचना</h3><div class="c" id="note"></div><h3>ऑर्डर</h3><div id="items"></div><input id="time" type="time" aria-label="वेळ"><button onclick="order()">ऑर्डर द्या</button><h3>माझ्या ऑर्डर</h3><div id="list"></div><h3>PIN बदला</h3><input id="op" type="password" placeholder="जुना PIN"><input id="np" type="password" placeholder="नवीन ६ अंकी PIN"><button onclick="changePin()">PIN बदला</button><button onclick="au.signOut().then(()=>location.reload())">बाहेर पडा</button></div></main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script>
+<script>
+const NAMES=["पोळी-भाजी डब्बा","पोहे / उपमा","इडली सांबार","चहा"],au=firebase.auth(),fs=firebase.firestore(),$=i=>document.getElementById(i);
+let me,rates=[];
+const fail=e=>alert("अडचण: "+e.code);
+function login(){au.signInWithEmailAndPassword($("ph").value.trim()+"@prajyot.app",$("pin").value).catch(()=>alert("मोबाईल किंवा PIN चुकीचा, किंवा internet बंद."))}
+au.onAuthStateChanged(async u=>{
+ if(!u)return;
+ const m=await fs.doc("members/"+u.uid).get().catch(fail);
+ if(!m||!m.exists)return alert("मालकाने तुम्हाला add केलेले नाही.");
+ me={uid:u.uid,...m.data()};$("login").hidden=true;$("app").hidden=false;
+ fs.doc("notice/latest").onSnapshot(d=>{const n=d.data()||{};rates=n.rates||[];$("note").textContent=n.text||"नवीन सूचना नाही";
+  $("items").innerHTML=rates.map((r,i)=>`<label>${NAMES[i]} ₹${r}<input type="number" min="0" id="q${i}" placeholder="संख्या"></label>`).join("")},fail);
+ fs.collection("orders").where("uid","==",u.uid).onSnapshot(s=>{const box=$("list");box.textContent="";
+  s.docs.sort((a,b)=>b.data().at-a.data().at).slice(0,10).forEach(d=>{const o=d.data(),c=document.createElement("div");c.className="c";c.textContent=`${o.date} ${o.time} · ₹${o.total}\n${o.status} · ${o.paid?"पैसे जमा":"पैसे बाकी"}`;
+   if(o.status==="नवीन"){const b=document.createElement("button");b.textContent="रद्द करा";b.onclick=()=>d.ref.update({status:"रद्द"}).catch(fail);c.append(b)}box.append(c)})},fail);
+});
+function order(){
+ const q=[0,1,2,3].map(i=>Math.max(0,parseInt($("q"+i)?.value)||0));
+ if(!q.some(n=>n)||!$("time").value)return alert("संख्या आणि वेळ भरा.");
+ const d=new Date(),date=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ fs.collection("orders").add({uid:me.uid,phone:me.phone,date,time:$("time").value,q,total:q.reduce((a,n,i)=>a+n*(rates[i]||0),0),status:"नवीन",paid:false,at:Date.now()}).catch(fail);
+ alert("ऑर्डर नोंदवली. internet चालू ठेवा.");
+}
+async function changePin(){
+ if(!/^\d{6}$/.test($("np").value))return alert("६ अंकी PIN टाका.");
+ try{const u=au.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$("op").value));await u.updatePassword($("np").value);alert("PIN बदलला.")}catch(e){fail(e)}
+}
+</script></html>

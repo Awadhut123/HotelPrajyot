@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:label="हॉटेल प्रज्योत" android:allowBackup="true"
+  <application android:label="@string/app_name" android:allowBackup="true"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
     <activity android:name=".MainActivity" android:exported="true"
         android:configChanges="orientation|screenSize|uiMode|keyboardHidden"
@@ -10,7 +10,7 @@
       </intent-filter>
     </activity>
     <provider android:name="androidx.core.content.FileProvider"
-        android:authorities="com.prajyot.mess.files" android:exported="false" android:grantUriPermissions="true">
+        android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/>
     </provider>
   </application>

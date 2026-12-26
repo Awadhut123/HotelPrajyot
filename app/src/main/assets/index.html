@@ -178,5 +178,5 @@ const report0=report;report=function(){const d=day||ymd(),list=(p,cls,title)=>`<
 function excel(){const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const rows=[["प्रकार","तारीख","नाव / तपशील","मोबाईल","रक्कम","स्थिती"],...db.orders.map(o=>["ऑर्डर",o.date,memberName(o.phone),o.phone,o.total,o.status==="रद्द"?"रद्द":o.paid?"पैसे जमा":"पैसे बाकी"]),...db.tx.map(t=>[t.type,t.date,t.note,"",t.amt,""])];AndroidApp.saveBackup("\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"prajyot-hishob-"+ymd()+".csv")}
 birthdays();render();
 </script>
-</body>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script><script src="sync.js"></script></body>
 </html>

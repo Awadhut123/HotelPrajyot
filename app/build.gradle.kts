@@ -12,6 +12,11 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    flavorDimensions += "role"
+    productFlavors {
+        create("owner") { dimension = "role"; resValue("string", "app_name", "प्रज्योत मालक"); resValue("string", "start", "index.html") }
+        create("member") { dimension = "role"; applicationIdSuffix = ".member"; resValue("string", "app_name", "प्रज्योत मेंबर"); resValue("string", "start", "member.html") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
