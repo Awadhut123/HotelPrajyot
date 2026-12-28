@@ -8,7 +8,7 @@ au.onAuthStateChanged(u=>{
  bar.innerHTML='<button onclick="addOnline()">Members ऑनलाइन जोडा</button><div id="pins"></div>';
  fs.collection("orders").onSnapshot(snap=>{
   let changed=false;
-  snap.forEach(d=>{const r=d.data();let o=db.orders.find(o=>o.cid===d.id);
+  snap.docs.slice().sort((a,b)=>a.data().at-b.data().at).forEach(d=>{const r=d.data();let o=db.orders.find(o=>o.cid===d.id);
    if(!o){const total=r.q.reduce((a,n,i)=>a+n*db.rates[i],0);o={id:db.orders.length+1,cid:d.id,phone:r.phone,date:r.date,time:r.time,q:r.q,total,status:r.status,paid:false};db.orders.push(o);sent[d.id]="";changed=true;say("नवीन ऑर्डर आली")}
    else if(r.status==="रद्द"&&o.status!=="रद्द"){o.status="रद्द";changed=true}});
   synced=true;if(changed){save();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render()}

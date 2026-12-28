@@ -105,14 +105,15 @@ function owner(){
 const who=p=>db.customers.find(c=>c.phone===p)||{name:p,addr:""};
 const pick=()=>`<input type="date" aria-label="तारीख" value="${day||ymd(1)}" onchange="day=this.value;render()">`;
 function orders(){
- const d=day||ymd(1),list=live().filter(o=>o.date===d).sort((a,b)=>a.time.localeCompare(b.time));
+ const d=day||ymd(1),list=live().filter(o=>o.date===d).sort((a,b)=>(a.status==="पूर्ण")-(b.status==="पूर्ण")||b.id-a.id);
  return `${pick()}<b>${list.length} ऑर्डर · एकूण ₹${sum(list)}</b><small>${NAMES.map((n,i)=>n+": "+list.reduce((t,o)=>t+o.q[i],0)).join(" · ")}</small>
 ${list.map(o=>{const c=who(o.phone);return `<div class="card"><div class="row"><b>${tm(o.time)} · ${esc(c.name)}</b><b>₹${o.total}</b></div><small>${items(o)}</small><small>${o.phone} · ${esc(c.addr)}</small>
-<div class="wrap">${btn("तयार",`ready(${o.id})`,o.status==="तयार")}${link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर तयार आहे. रक्कम ₹${o.total}. - हॉटेल प्रज्योत`,"कळवा")}${btn("पैसे बाकी",`setPaid(${o.id},false)`,!o.paid)}${btn("पैसे जमा",`setPaid(${o.id},true)`,o.paid)}${askId===o.id?link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर #${o.id} रद्द करावी लागली. क्षमस्व. - हॉटेल प्रज्योत`,"नक्की रद्द, कळवा",`onclick="ownerCancel(${o.id})"`):btn("रद्द करा",`askId=${o.id};render()`)}</div></div>`}).join("")||"<p>या दिवशी ऑर्डर नाही.</p>"}
+<div class="wrap">${btn("तयार",`ready(${o.id})`,o.status==="तयार")}${link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर तयार आहे. रक्कम ₹${o.total}. - हॉटेल प्रज्योत`,"कळवा")}${btn("पैसे बाकी",`setPaid(${o.id},false)`,!o.paid)}${btn("पैसे जमा",`setPaid(${o.id},true)`,o.paid)}${btn("ऑर्डर पूर्ण",`done(${o.id})`,o.status==="पूर्ण")}${askId===o.id?link(o.phone,`नमस्कार ${c.name}, तुमची ऑर्डर #${o.id} रद्द करावी लागली. क्षमस्व. - हॉटेल प्रज्योत`,"नक्की रद्द, कळवा",`onclick="ownerCancel(${o.id})"`):btn("रद्द करा",`askId=${o.id};render()`)}</div></div>`}).join("")||"<p>या दिवशी ऑर्डर नाही.</p>"}
 <h2>फोन / WhatsApp ऑर्डर जोडा</h2>
 <select id="cph" aria-label="मेंबर">${db.customers.map(c=>`<option value="${esc(c.phone)}">${esc(c.name)}</option>`).join("")}</select>
 ${NAMES.map((n,i)=>`<label>${n}<input type="number" min="0" id="m${i}"></label>`).join("")}${timeBox("")}
 <button class="main" onclick="manual()">ऑर्डर जोडा</button>`}
+function done(id){const o=db.orders.find(o=>o.id===id);o.status=o.status==="पूर्ण"?"तयार":"पूर्ण";save();render()}
 function ready(id){const o=db.orders.find(o=>o.id===id);o.status="तयार";note(o.phone,`तुमची ऑर्डर #${o.id} तयार आहे. रक्कम ₹${o.total}.`);save();setTimeout(render,300)}
 function paid(id){const o=db.orders.find(o=>o.id===id);o.paid=!o.paid;save();render()}
 function manual(){
