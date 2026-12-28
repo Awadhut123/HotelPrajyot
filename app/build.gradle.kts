@@ -14,8 +14,8 @@ android {
     }
     flavorDimensions += "role"
     productFlavors {
-        create("owner") { dimension = "role"; resValue("string", "app_name", "प्रज्योत मालक"); resValue("string", "start", "index.html") }
-        create("member") { dimension = "role"; applicationIdSuffix = ".member"; resValue("string", "app_name", "प्रज्योत मेंबर"); resValue("string", "start", "member.html") }
+        create("owner") { dimension = "role"; resValue("string", "app_name", "हॉटेल प्रज्योत मालक"); resValue("string", "start", "index.html") }
+        create("member") { dimension = "role"; applicationIdSuffix = ".member"; resValue("string", "app_name", "हॉटेल प्रज्योत मेंबर"); resValue("string", "start", "member.html") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
