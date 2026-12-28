@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>हॉटेल प्रज्योत</title>
+<title>हॉटेल प्रज्योत</title><script>window.onerror=m=>alert("Error: "+m)</script>
 <meta name="claude:search" content="Prototype ordering app for a Marathi mess and snacks hotel. Customers order tiffin and breakfast and see totals; the owner manages orders, customers, reports and WhatsApp messages.">
 <style>
 :root{color-scheme:light;--m:#8c0f17;--g:#0f5a24;--y:#ffd329;--bg:#fff6d6;--card:#fff;--ink:#2a1508}
@@ -33,15 +33,15 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
 <main><div id="app"></div><p id="msg" role="status"></p></main>
 <script>
 const KEY="prajyot-v2", NAMES=["पोळी-भाजी डब्बा","पोहे / उपमा","इडली सांबार","चहा"];
-let db={wa:"",pin:"1234",rates:[70,25,40,10],off:[],menu:"",customers:[{name:"डेमो मेंबर",phone:"9000000000",addr:"डेमो पत्ता",dob:"",pin:"0000"}],orders:[]};
+let db={wa:"",pin:"123456",rates:[70,25,40,10],off:[],menu:"",customers:[{name:"डेमो मेंबर",phone:"9000000000",addr:"डेमो पत्ता",dob:"",pin:"000000"}],orders:[]};
 try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){}
-db.notes=db.notes||[];db.code=db.code||"9999";
+db.notes=db.notes||[];if(db.pin==="1234")db.pin="123456";db.code=db.code||"9999";
 let forgot=false,askId=null;
 function note(phone,text,key){if(key&&db.notes.some(n=>n.key===key))return;db.notes.push({phone,text,key,at:ymd()});save()}
 function birthdays(){db.customers.forEach(c=>{if(c.dob&&c.dob.slice(5)===ymd().slice(5))note(c.phone,`${c.name}, वाढदिवसाच्या हार्दिक शुभेच्छा! 🎂`,"b"+c.phone+ymd().slice(0,4))})}
 function ownerCancel(id){const o=db.orders.find(o=>o.id===id);o.status="रद्द";note(o.phone,`तुमची ऑर्डर #${o.id} (${o.date} ${tm(o.time)}) मालकाने रद्द केली.`);askId=null;setTimeout(render,300)}
-function resetPin(){if(val("rc")!==db.code)return say("Recovery code चुकीचा.");if(!/^\d{4}$/.test(val("np")))return say("४ अंकी नवीन PIN टाका.");db.pin=val("np");forgot=false;save();render();say("PIN बदलला. आता लॉगिन करा.")}
-function forgotBox(){if(loginAs==="customer")return `<div class="wrap">${link(db.wa,"मी माझा PIN विसरलो. कृपया पाठवा.","PIN विसरलात? मालकाला कळवा")}</div>`;return forgot?`${inp("rc","Recovery code (डेमो 9999)")}${inp("np","नवीन ४ अंकी PIN","","password")}<button class="main" onclick="resetPin()">PIN बदला</button>`:`<div class="wrap">${btn("PIN विसरलात?","forgot=true;render()")}</div>`}
+function resetPin(){if(val("rc")!==db.code)return say("Recovery code चुकीचा.");if(!/^\d{6}$/.test(val("np")))return say("६ अंकी नवीन PIN टाका.");db.pin=val("np");forgot=false;save();render();say("PIN बदलला. आता लॉगिन करा.")}
+function forgotBox(){if(loginAs==="customer")return `<div class="wrap">${link(db.wa,"मी माझा PIN विसरलो. कृपया पाठवा.","PIN विसरलात? मालकाला कळवा")}</div>`;return forgot?`${inp("rc","Recovery code (डेमो 9999)")}${inp("np","नवीन ६ अंकी PIN","","password")}<button class="main" onclick="resetPin()">PIN बदला</button>`:`<div class="wrap">${btn("PIN विसरलात?","forgot=true;render()")}</div>`}
 let editId=null,user=null,loginAs="owner",tab="orders",qty=[0,0,0,0],form={},day=null;
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value.trim();
@@ -69,7 +69,7 @@ function logout(){editId=null;user=null;qty=[0,0,0,0];form={};tab="orders";say("
 function login(){return `<h2>${loginAs==="owner"?"मालक लॉगिन":"मेंबर लॉगिन"}</h2>
 ${loginAs==="customer"?inp("ph","मोबाईल नंबर","","tel"):""}${inp("pin","PIN","","password")}
 <button class="main" onclick="doLogin()">लॉगिन</button>${forgotBox()}
-<small>पहिल्यांदा: मालक PIN 1234 (सेटिंगमध्ये लगेच बदला)</small>`}
+<small>पहिल्यांदा: मालक PIN 123456 (सेटिंगमध्ये लगेच बदला)</small>`}
 function doLogin(){
  if(loginAs==="owner"){if(val("pin")!==db.pin)return say("PIN चुकीचा आहे.");user="owner"}
  else{const c=db.customers.find(c=>c.phone===val("ph")&&c.pin===val("pin"));if(!c)return say("नंबर किंवा PIN चुकीचा. नवीन असाल तर मालकाकडून नोंदणी करून घ्या.");user=c.phone}
@@ -121,14 +121,14 @@ function manual(){
  if(!total()||!val("time")||!val("cph")){qty=[0,0,0,0];return say("मेंबर, पदार्थ आणि वेळ भरा.")}
  create(val("cph"),day||ymd(1),val("time"));render();say("ऑर्डर जोडली.")}
 
-function cust(){return `<h2>मेंबर जोडा / बदला</h2>${inp("n","नाव")}${inp("p","मोबाईल (१० अंक)","","tel")}${inp("a","पत्ता")}<label>जन्मतारीख${inp("b","जन्मतारीख","","date")}</label>${inp("cp","लॉगिन PIN (४ अंक)")}
+function cust(){return `<h2>मेंबर जोडा / बदला</h2>${inp("n","नाव")}${inp("p","मोबाईल (१० अंक)","","tel")}${inp("a","पत्ता")}<label>जन्मतारीख${inp("b","जन्मतारीख","","date")}</label>${inp("cp","लॉगिन PIN (६ अंक)")}
 <button class="main" onclick="addCust()">सेव्ह करा</button><h2>मेंबर (${db.customers.length})</h2>
 ${db.customers.map((c,i)=>`<div class="card row"><div><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${esc(c.addr)}</small><small>जन्म: ${c.dob||"-"} · PIN ${esc(c.pin)}</small></div><div class="wrap">${btn("बदला",`edit(${i})`)}${link(c.phone,`${c.name}, तुमचा लॉगिन PIN: ${c.pin}`,"PIN पाठवा")}${btn("काढा",`delMember(${i})`)}</div></div>`).join("")}`}
 function edit(i){const c=db.customers[i];$("n").value=c.name;$("p").value=c.phone;$("a").value=c.addr;$("b").value=c.dob;$("cp").value=c.pin;scrollTo(0,0)}
 function addCust(){
  const c={name:val("n"),phone:val("p"),addr:val("a"),dob:val("b"),pin:val("cp")};
- if(!c.name||!/^\d{10}$/.test(c.phone)||!/^\d{4}$/.test(c.pin))return say("नाव, १० अंकी मोबाईल आणि ४ अंकी PIN भरा.");
- const i=db.customers.findIndex(x=>x.phone===c.phone);i<0?db.customers.push(c):db.customers[i]=c;save();birthdays();render();say("सेव्ह झाले.")}
+ if(!c.name||!/^\d{10}$/.test(c.phone)||!/^\d{6}$/.test(c.pin))return say("नाव, १० अंकी मोबाईल आणि ६ अंकी PIN भरा.");
+ const i=db.customers.findIndex(x=>x.phone===c.phone);i<0?db.customers.push(c):Object.assign(db.customers[i],c);save();birthdays();render();say("सेव्ह झाले.")}
 
 let post="";
 function messages(){
@@ -169,8 +169,8 @@ function backup(){if(window.AndroidApp)return AndroidApp.saveBackup(JSON.stringi
 function restore(el){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.customers)||!Array.isArray(x.orders))throw 0;x.tx=x.tx||[];x.notes=x.notes||[];db=x;save();render();say("Backup परत आला.")}catch(e){say("ही backup file नाही.")}};r.readAsText(el.files[0])}
 function setPaid(id,v){const o=db.orders.find(o=>o.id===id);o.paid=v;o.paidOn=v?ymd():null;save();render()}
 const memberName=p=>(db.customers.find(c=>c.phone===p)||{}).name||"(काढलेला मेंबर)";
-const customer0=customer;customer=function(){return customer0()+`<h2>PIN बदला</h2>${inp("oldp","जुना PIN","","password")}${inp("newp","नवीन ४ अंकी PIN","","password")}<button class="main" onclick="changePin()">PIN बदला</button>`};
-function changePin(){const c=db.customers.find(c=>c.phone===user);if(val("oldp")!==c.pin)return say("जुना PIN चुकीचा आहे.");if(!/^\d{4}$/.test(val("newp")))return say("४ अंकी PIN टाका.");c.pin=val("newp");save();render();say("PIN बदलला.")}
+const customer0=customer;customer=function(){return customer0()+`<h2>PIN बदला</h2>${inp("oldp","जुना PIN","","password")}${inp("newp","नवीन ६ अंकी PIN","","password")}<button class="main" onclick="changePin()">PIN बदला</button>`};
+function changePin(){const c=db.customers.find(c=>c.phone===user);if(val("oldp")!==c.pin)return say("जुना PIN चुकीचा आहे.");if(!/^\d{6}$/.test(val("newp")))return say("६ अंकी PIN टाका.");c.pin=val("newp");save();render();say("PIN बदलला.")}
 const messages0=messages;messages=function(){return messages0()+`<h2>शुभेच्छा संदेश</h2><textarea id="greet" rows="3" aria-label="शुभेच्छा" oninput="db.greet=this.value;save()">${esc(db.greet||"सणाच्या हार्दिक शुभेच्छा! - हॉटेल प्रज्योत")}</textarea><label>फोटो निवडा<input type="file" id="gimg" accept="image/*"></label><div class="wrap">${btn("WhatsApp / Instagram वर शेअर","shareGreet()")}</div><small>WhatsApp मध्ये broadcast list निवडा. Instagram साठी मजकूर copy होतो, caption मध्ये paste करा.</small>`};
 function shareGreet(){const f=$("gimg").files[0];if(!f)return say("आधी फोटो निवडा.");const r=new FileReader(),t=val("greet");r.onload=()=>AndroidApp.shareImage(r.result,t);r.readAsDataURL(f)}
 const report0=report;report=function(){const d=day||ymd(),list=(p,cls,title)=>`<h2 class="${cls}">जमा पैसे · ${title}</h2><div class="card ${cls}">${live().filter(o=>o.paid&&o.date.startsWith(p)).map(o=>`<small>${o.date} · ${esc(memberName(o.phone))} · ${o.phone} · ₹${o.total}</small>`).join("<br>")||"<small>नोंद नाही</small>"}</div>`;return report0()+list(d,"day",d)+list(d.slice(0,7),"month",d.slice(0,7))+`<div class="wrap">${btn("Excel (CSV) डाउनलोड","excel()")}</div>`};

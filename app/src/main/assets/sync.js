@@ -28,10 +28,10 @@ setInterval(push,3000);
 async function addOnline(){
  push();
  for(const c of db.customers.filter(c=>!c.uid&&c.phone!=="9000000000")){
-  const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+  const pin=/^\d{6}$/.test(c.pin)?c.pin:String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
   try{const r=await second.createUserWithEmailAndPassword(c.phone+"@prajyot.app",pin);
    await fs.doc("members/"+r.user.uid).set({name:c.name,phone:c.phone});
-   c.uid=r.user.uid;c.onlinePin=pin;db.online=db.online||{};db.online[c.uid]=c.phone;save()}
+   c.pin=pin;c.uid=r.user.uid;c.onlinePin=pin;db.online=db.online||{};db.online[c.uid]=c.phone;save()}
   catch(e){say(c.name+": "+e.code)}
  }
  $("pins").innerHTML=db.customers.filter(c=>c.onlinePin).map(c=>`<p>${link(c.phone,`हॉटेल प्रज्योत मेंबर app\nमोबाईल: ${c.phone}\nPIN: ${c.onlinePin}`,esc(c.name)+" ला PIN पाठवा")}</p>`).join("");

@@ -1,4 +1,4 @@
-<!doctype html><html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>प्रज्योत मेंबर</title>
+<!doctype html><html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>प्रज्योत मेंबर</title><script>window.onerror=m=>alert("Error: "+m)</script>
 <style>
 :root{color-scheme:light;--m:#8c0f17;--g:#0f5a24;--y:#ffd329;--bg:#fff6d6;--card:#fff;--ink:#2a1508}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1d1008;--card:#2e1b10;--ink:#fdf0cf}}
@@ -30,7 +30,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
 const NAMES=["पोळी-भाजी डब्बा","पोहे / उपमा","इडली सांबार","चहा"],au=firebase.auth(),fs=firebase.firestore(),$=i=>document.getElementById(i);
 let me,rates=[];
 const fail=e=>alert("अडचण: "+e.code);
-function login(){au.signInWithEmailAndPassword($("ph").value.trim()+"@prajyot.app",$("pin").value).catch(()=>alert("मोबाईल किंवा PIN चुकीचा, किंवा internet बंद."))}
+function login(){au.signInWithEmailAndPassword($("ph").value.trim()+"@prajyot.app",$("pin").value).catch(e=>alert("लॉगिन झाले नाही: "+e.code))}
 au.onAuthStateChanged(async u=>{
  if(!u)return;
  const m=await fs.doc("members/"+u.uid).get().catch(fail);
