@@ -19,7 +19,7 @@ const fail=e=>say("Sync error: "+e.code);
 function push(){
  if(!au.currentUser||!synced)return;
  db.orders.filter(o=>o.cid).forEach(o=>{const v={status:o.status,paid:o.paid,total:o.total},k=JSON.stringify(v);if(sent[o.cid]!==k){sent[o.cid]=k;fs.doc("orders/"+o.cid).update(v).catch(fail)}});
- const n={text:db.menu||"",rates:db.rates},k=JSON.stringify(n);
+ const n={text:db.menu||"",rates:db.rates,off:db.off||[],wa:db.wa||""},k=JSON.stringify(n);
  if(sent.notice!==k){sent.notice=k;fs.doc("notice/latest").set(n).catch(fail)}
  db.online=db.online||{};
  for(const uid in db.online)if(!db.customers.some(c=>c.uid===uid)){fs.doc("members/"+uid).delete().catch(fail);delete db.online[uid]}

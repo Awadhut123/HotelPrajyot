@@ -1,0 +1,25 @@
+const AU=firebase.auth(),DB=firebase.firestore();
+const oops=e=>say("अडचण: "+e.code);
+loginAs="customer";Object.assign(db,{customers:[],orders:[],notes:[],menu:""});render();
+function show(){if(user){keep();render()}}
+doLogin=function(){AU.signInWithEmailAndPassword(val("ph")+"@prajyot.app",val("pin")).catch(e=>say("लॉगिन झाले नाही: "+e.code))};
+AU.onAuthStateChanged(async u=>{
+ if(!u)return;
+ const m=await DB.doc("members/"+u.uid).get().catch(oops);
+ if(!m||!m.exists)return say("मालकाने तुम्हाला जोडलेले नाही.");
+ db.customers=[{...m.data(),pin:""}];user=m.data().phone;render();
+ DB.doc("notice/latest").onSnapshot(d=>{const n=d.data()||{};db.menu=n.text||"";db.rates=n.rates||db.rates;db.off=n.off||[];db.wa=n.wa||"";show()},oops);
+ DB.collection("orders").where("uid","==",u.uid).onSnapshot(s=>{db.orders=s.docs.sort((a,b)=>a.data().at-b.data().at).map((d,i)=>({...d.data(),id:i+1,cid:d.id}));show()},oops);
+});
+create=function(phone,date,time){
+ const old=db.orders.find(o=>o.id===editId);
+ const data={uid:AU.currentUser.uid,phone,date,time,q:[...qty],total:total(),status:"नवीन",paid:false,at:Date.now()};
+ editId=null;qty=[0,0,0,0];form={};
+ DB.collection("orders").add(data).then(()=>old&&DB.doc("orders/"+old.cid).update({status:"रद्द"})).catch(oops);
+};
+cancel=function(id){const o=db.orders.find(o=>o.id===id);if(o.status==="नवीन")DB.doc("orders/"+o.cid).update({status:"रद्द"}).catch(oops)};
+logout=function(){AU.signOut().then(()=>location.reload())};
+changePin=async function(){
+ if(!/^\d{6}$/.test(val("newp")))return say("६ अंकी PIN टाका.");
+ try{const u=AU.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,val("oldp")));await u.updatePassword(val("newp"));say("PIN बदलला.")}catch(e){oops(e)}
+};
