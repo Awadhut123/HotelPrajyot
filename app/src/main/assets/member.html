@@ -1,8 +1,30 @@
 <!doctype html><html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>प्रज्योत मेंबर</title>
-<style>body{font-family:sans-serif;margin:0;background:#fbf6ea;color:#231a10}header{background:#8f1d1d;color:#fff;padding:16px;font-size:22px}main{padding:14px}input,button{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;font-size:16px}button{background:#8f1d1d;color:#fff;border:0;border-radius:10px}.c{background:#fff;border-radius:10px;padding:12px;margin:8px 0;white-space:pre-wrap}</style>
-<header>हॉटेल प्रज्योत</header><main>
-<div id="login"><input id="ph" inputmode="numeric" placeholder="मोबाईल नंबर"><input id="pin" type="password" inputmode="numeric" placeholder="६ अंकी PIN"><button onclick="login()">लॉगिन</button></div>
-<div id="app" hidden><h3>🔔 सूचना</h3><div class="c" id="note"></div><h3>ऑर्डर</h3><div id="items"></div><input id="time" type="time" aria-label="वेळ"><button onclick="order()">ऑर्डर द्या</button><h3>माझ्या ऑर्डर</h3><div id="list"></div><h3>PIN बदला</h3><input id="op" type="password" placeholder="जुना PIN"><input id="np" type="password" placeholder="नवीन ६ अंकी PIN"><button onclick="changePin()">PIN बदला</button><button onclick="au.signOut().then(()=>location.reload())">बाहेर पडा</button></div></main>
+<style>
+:root{color-scheme:light;--m:#8c0f17;--g:#0f5a24;--y:#ffd329;--bg:#fff6d6;--card:#fff;--ink:#2a1508}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1d1008;--card:#2e1b10;--ink:#fdf0cf}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--m);color:#fff;text-align:center;padding:calc(14px + env(safe-area-inset-top)) 12px 14px;border-bottom:6px solid var(--y)}
+h1{margin:0;font-size:1.8rem}header p{margin:2px 0 0;color:var(--y)}
+main{max-width:460px;margin:auto;padding:12px}
+h2{font-size:1.1rem;margin:18px 0 8px}
+.card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px;border-left:6px solid var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrap{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+small{display:block;opacity:.8}
+button,input,textarea,select,.btn{font:inherit;border-radius:9px;border:1px solid #b98a3a;padding:8px 11px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
+input,textarea,select{width:100%;margin-bottom:8px;cursor:auto}
+.on{background:var(--g);color:#fff;border-color:var(--g)}
+.main{width:100%;background:var(--m);color:#fff;border:0;font-weight:700;padding:12px}
+#msg{position:sticky;bottom:8px;background:var(--y);color:#2a1508;border-radius:8px;padding:8px;font-weight:700}
+#msg:empty{display:none}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+@media print{header,button,.btn,input,select{display:none!important}body{background:#fff;color:#000}.card{background:#fff;break-inside:avoid}body[data-print="day"] .month,body[data-print="month"] .day{display:none!important}}
+
+.c{background:var(--card);border-radius:12px;padding:10px;margin:8px 0;white-space:pre-wrap;border-left:6px solid var(--g)}</style>
+<header><h1>हॉटेल प्रज्योत</h1><p>मेस & स्नॅक्स · चव घरची, सेवा आमची!</p></header><main>
+<div id="login"><h2>मेंबर लॉगिन</h2><input id="ph" inputmode="numeric" placeholder="मोबाईल नंबर"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button class="main" onclick="login()">लॉगिन</button><small>PIN विसरलात? मालकाला कळवा</small></div>
+<div id="app" hidden><h3>🔔 सूचना</h3><div class="c" id="note"></div><h3>ऑर्डर</h3><div id="items"></div><input id="time" type="time" aria-label="वेळ"><button class="main" onclick="order()">ऑर्डर द्या</button><h3>माझ्या ऑर्डर</h3><div id="list"></div><h3>PIN बदला</h3><input id="op" type="password" placeholder="जुना PIN"><input id="np" type="password" placeholder="नवीन ६ अंकी PIN"><button class="main" onclick="changePin()">PIN बदला</button><button class="main" onclick="au.signOut().then(()=>location.reload())">बाहेर पडा</button></div></main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script>
 <script>
 const NAMES=["पोळी-भाजी डब्बा","पोहे / उपमा","इडली सांबार","चहा"],au=firebase.auth(),fs=firebase.firestore(),$=i=>document.getElementById(i);

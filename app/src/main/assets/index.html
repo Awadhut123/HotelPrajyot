@@ -42,7 +42,7 @@ function birthdays(){db.customers.forEach(c=>{if(c.dob&&c.dob.slice(5)===ymd().s
 function ownerCancel(id){const o=db.orders.find(o=>o.id===id);o.status="रद्द";note(o.phone,`तुमची ऑर्डर #${o.id} (${o.date} ${tm(o.time)}) मालकाने रद्द केली.`);askId=null;setTimeout(render,300)}
 function resetPin(){if(val("rc")!==db.code)return say("Recovery code चुकीचा.");if(!/^\d{4}$/.test(val("np")))return say("४ अंकी नवीन PIN टाका.");db.pin=val("np");forgot=false;save();render();say("PIN बदलला. आता लॉगिन करा.")}
 function forgotBox(){if(loginAs==="customer")return `<div class="wrap">${link(db.wa,"मी माझा PIN विसरलो. कृपया पाठवा.","PIN विसरलात? मालकाला कळवा")}</div>`;return forgot?`${inp("rc","Recovery code (डेमो 9999)")}${inp("np","नवीन ४ अंकी PIN","","password")}<button class="main" onclick="resetPin()">PIN बदला</button>`:`<div class="wrap">${btn("PIN विसरलात?","forgot=true;render()")}</div>`}
-let editId=null,user=null,loginAs="customer",tab="orders",qty=[0,0,0,0],form={},day=null;
+let editId=null,user=null,loginAs="owner",tab="orders",qty=[0,0,0,0],form={},day=null;
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value.trim();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -167,7 +167,6 @@ function pdf(k){document.body.dataset.print=k;window.AndroidApp?AndroidApp.print
 async function shareImg(){const f=$("img").files[0];if(!f)return say("आधी फोटो निवडा.");if(window.AndroidApp){const r=new FileReader(),t=val("post");r.onload=()=>AndroidApp.shareImage(r.result,t);return r.readAsDataURL(f)}const data={files:[f],text:val("post")};if(!navigator.canShare||!navigator.canShare(data))return say("या ब्राउझरमध्ये शेअर चालत नाही. WhatsApp मधून फोटो पाठवा.");try{await navigator.share(data)}catch(e){}}
 function backup(){if(window.AndroidApp)return AndroidApp.saveBackup(JSON.stringify(db),"prajyot-backup-"+ymd()+".json");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));a.download="prajyot-backup-"+ymd()+".json";a.click()}
 function restore(el){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.customers)||!Array.isArray(x.orders))throw 0;x.tx=x.tx||[];x.notes=x.notes||[];db=x;save();render();say("Backup परत आला.")}catch(e){say("ही backup file नाही.")}};r.readAsText(el.files[0])}
-let taps=0;document.querySelector("header h1").onclick=()=>{if(user||++taps<5)return;taps=0;loginAs=loginAs==="owner"?"customer":"owner";say("");render()};
 function setPaid(id,v){const o=db.orders.find(o=>o.id===id);o.paid=v;o.paidOn=v?ymd():null;save();render()}
 const memberName=p=>(db.customers.find(c=>c.phone===p)||{}).name||"(काढलेला मेंबर)";
 const customer0=customer;customer=function(){return customer0()+`<h2>PIN बदला</h2>${inp("oldp","जुना PIN","","password")}${inp("newp","नवीन ४ अंकी PIN","","password")}<button class="main" onclick="changePin()">PIN बदला</button>`};
