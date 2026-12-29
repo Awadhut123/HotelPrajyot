@@ -88,7 +88,7 @@ ${editId?`<div class="wrap">${btn("बदल नको","stopEdit()")}</div>`:""
 ${mine.length?`<div class="wrap">${btn("मागची ऑर्डर पुन्हा निवडा","again()")}</div>`:""}
 <h2>माझ्या ऑर्डर्स</h2>${mine.map(o=>`<div class="card"><b>${o.date} · ${tm(o.time)} · ₹${o.total}</b><small>${items(o)}</small><small>${o.status} · ${o.paid?"पैसे दिले":"पैसे बाकी"}</small>
 <div class="wrap">${o.status==="नवीन"?link(db.wa,`ऑर्डर #${o.id}: ${c.name}\n${items(o)}\n${o.date} ${tm(o.time)}\nएकूण ₹${o.total}`,"WhatsApp वर पाठवा")+btn("बदला",`again(${o.id})`)+btn("रद्द करा",`cancel(${o.id})`):""}
-${o.status==="रद्द"?link(db.wa,`ऑर्डर #${o.id} रद्द केली आहे. - ${c.name}`,"रद्द झाल्याचे कळवा"):""}</div></div>`).join("")||"<small>अजून ऑर्डर नाही.</small>"}`}
+${o.status==="रद्द"?link(db.wa,`ऑर्डर #${o.id} रद्द केली आहे. - ${c.name}`,"रद्द झाल्याचे कळवा"):""}${old(o)?btn("काढून टाका",`hide(${o.id})`):""}</div></div>`).join("")||"<small>अजून ऑर्डर नाही.</small>"}`}
 function add(i,d){keep();qty[i]=Math.max(0,qty[i]+d);render()}
 function again(id){const o=id?db.orders.find(o=>o.id===id):db.orders.filter(o=>o.phone===user).pop();qty=o.q.map((q,i)=>db.off.includes(i)?0:q);editId=o.status==="नवीन"?o.id:null;form=editId?{date:o.date,time:o.time}:{};render();say(editId?"बदल करा आणि अपडेट दाबा.":"जुनी ऑर्डर भरली. बदल करून नवीन ऑर्डर करा.");scrollTo(0,0)}
 function create(phone,date,time){const e=db.orders.find(o=>o.id===editId);if(e){Object.assign(e,{date,time,q:[...qty],total:total(),paid:e.paid&&e.total===total()});editId=null;qty=[0,0,0,0];form={};save();return}db.orders.push({id:db.orders.length+1,phone,date,time,q:[...qty],total:total(),status:"नवीन",paid:false});qty=[0,0,0,0];form={};save()}

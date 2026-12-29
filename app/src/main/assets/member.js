@@ -10,7 +10,7 @@ AU.onAuthStateChanged(async u=>{
  if(!m||!m.exists)return say("मालकाने तुम्हाला जोडलेले नाही.");
  db.customers=[{...m.data(),pin:""}];user=m.data().phone;render();
  stop.push(DB.doc("notice/latest").onSnapshot(d=>{const n=d.data()||{};db.menu=n.text||"";db.rates=n.rates||db.rates;db.off=n.off||[];db.wa=n.wa||"";show()},oops));
- stop.push(DB.collection("orders").where("uid","==",u.uid).onSnapshot(s=>{db.orders=s.docs.sort((a,b)=>a.data().at-b.data().at).map((d,i)=>({...d.data(),id:i+1,cid:d.id}));show()},oops));
+ stop.push(DB.collection("orders").where("uid","==",u.uid).onSnapshot(s=>{all=s.docs.sort((a,b)=>a.data().at-b.data().at).map((d,i)=>({...d.data(),id:i+1,cid:d.id}));apply();show()},oops));
 });
 create=function(phone,date,time){
  const old=db.orders.find(o=>o.id===editId);
@@ -24,3 +24,8 @@ changePin=async function(){
  if(!/^\d{6}$/.test(val("newp")))return say("६ अंकी PIN टाका.");
  try{const u=AU.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,val("oldp")));await u.updatePassword(val("newp"));say("PIN बदलला.")}catch(e){oops(e)}
 };
+let all=[];
+const gone=()=>JSON.parse(localStorage.getItem("gone")||"[]");
+const old=o=>o.status==="रद्द"||(o.paid&&(o.status==="पूर्ण"||o.date<ymd()));
+function apply(){const g=gone();db.orders=all.filter(o=>!g.includes(o.cid))}
+function hide(id){const o=db.orders.find(o=>o.id===id);if(!confirm("ही ऑर्डर तुमच्या यादीतून काढायची?"))return;localStorage.setItem("gone",JSON.stringify([...gone(),o.cid]));apply();keep();render()}
