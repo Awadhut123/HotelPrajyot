@@ -26,6 +26,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "AndroidApp")
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                if (r.url.scheme == "file") return false
                 open(Intent(Intent.ACTION_VIEW, r.url))
                 return true
             }
