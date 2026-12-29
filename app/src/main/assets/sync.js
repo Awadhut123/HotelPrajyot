@@ -1,4 +1,5 @@
-const fs=firebase.firestore(), au=firebase.auth();
+const fs=firebase.firestore(), au=firebase.auth();fs.enablePersistence().catch(()=>{});
+document.addEventListener("click",()=>setTimeout(push,0));
 const second=firebase.initializeApp(firebase.app().options,"second").auth();
 loginAs="owner";render();document.querySelector("header h1").onclick=null;
 const bar=document.createElement("div");bar.style.padding="12px";document.body.prepend(bar);

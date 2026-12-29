@@ -1,4 +1,4 @@
-const AU=firebase.auth(),DB=firebase.firestore();
+const AU=firebase.auth(),DB=firebase.firestore();DB.enablePersistence().catch(()=>{});
 let stop=[];
 const oops=e=>say("अडचण: "+e.code);
 loginAs="customer";Object.assign(db,{customers:[],orders:[],notes:[],menu:""});render();

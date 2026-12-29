@@ -115,7 +115,7 @@ ${list.map(o=>{const c=who(o.phone);return `<div class="card"><div class="row"><
 ${NAMES.map((n,i)=>`<label>${n}<input type="number" min="0" id="m${i}"></label>`).join("")}${timeBox("")}
 <button class="main" onclick="manual()">ऑर्डर जोडा</button>`}
 function done(id){const o=db.orders.find(o=>o.id===id);o.status=o.status==="पूर्ण"?"तयार":"पूर्ण";save();render()}
-function ready(id){const o=db.orders.find(o=>o.id===id);o.status="तयार";note(o.phone,`तुमची ऑर्डर #${o.id} तयार आहे. रक्कम ₹${o.total}.`);save();setTimeout(render,300)}
+function ready(id){const o=db.orders.find(o=>o.id===id);if(o.status==="तयार")o.status="नवीन";else{o.status="तयार";note(o.phone,`तुमची ऑर्डर #${o.id} तयार आहे. रक्कम ₹${o.total}.`)}save();render()}
 function paid(id){const o=db.orders.find(o=>o.id===id);o.paid=!o.paid;save();render()}
 function manual(){
  qty=NAMES.map((n,i)=>Math.max(0,parseInt($("m"+i).value)||0));
