@@ -28,4 +28,4 @@ let all=[];
 const gone=()=>JSON.parse(localStorage.getItem("gone")||"[]");
 const old=o=>o.status==="रद्द"||(o.paid&&(o.status==="पूर्ण"||o.date<ymd()));
 function apply(){const g=gone();db.orders=all.filter(o=>!g.includes(o.cid))}
-function hide(id){const o=db.orders.find(o=>o.id===id);if(!confirm("ही ऑर्डर तुमच्या यादीतून काढायची?"))return;localStorage.setItem("gone",JSON.stringify([...gone(),o.cid]));apply();keep();render()}
+function hide(id){const o=db.orders.find(o=>o.id===id);const q=o.status==="नवीन"?"ही ऑर्डर रद्द होईल आणि यादीतून निघेल. चालेल?":o.paid||o.status==="रद्द"?"ही ऑर्डर यादीतून काढायची?":"या ऑर्डरचे पैसे बाकी आहेत. ते द्यावे लागतील. यादीतून काढायची?";if(!confirm(q))return;if(o.status==="नवीन")cancel(id);localStorage.setItem("gone",JSON.stringify([...gone(),o.cid]));apply();keep();render()}
