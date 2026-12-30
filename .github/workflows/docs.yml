@@ -1,0 +1,20 @@
+name: Docs PDF
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['docs/*.html', '.github/workflows/docs.yml']
+permissions:
+  contents: write
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
+      - run: for n in flow screens; do google-chrome --headless --no-sandbox --no-pdf-header-footer --print-to-pdf=docs/$n.pdf docs/$n.html; done
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add docs/*.pdf
+          git diff --cached --quiet || (git commit -m "docs pdf" && git push)

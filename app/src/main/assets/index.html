@@ -41,7 +41,7 @@ function note(phone,text,key){if(key&&db.notes.some(n=>n.key===key))return;db.no
 function birthdays(){db.customers.forEach(c=>{if(c.dob&&c.dob.slice(5)===ymd().slice(5))note(c.phone,`${c.name}, वाढदिवसाच्या हार्दिक शुभेच्छा! 🎂`,"b"+c.phone+ymd().slice(0,4))})}
 function ownerCancel(id){const o=db.orders.find(o=>o.id===id);o.status="रद्द";note(o.phone,`तुमची ऑर्डर #${o.id} (${o.date} ${tm(o.time)}) मालकाने रद्द केली.`);askId=null;setTimeout(render,300)}
 function resetPin(){if(val("rc")!==db.code)return say("Recovery code चुकीचा.");if(!/^\d{6}$/.test(val("np")))return say("६ अंकी नवीन PIN टाका.");db.pin=val("np");forgot=false;save();render();say("PIN बदलला. आता लॉगिन करा.")}
-function forgotBox(){if(loginAs==="customer")return `<div class="wrap">${link(db.wa,"मी माझा PIN विसरलो. कृपया पाठवा.","PIN विसरलात? मालकाला कळवा")}</div>`;return forgot?`${inp("rc","Recovery code (डेमो 9999)")}${inp("np","नवीन ६ अंकी PIN","","password")}<button class="main" onclick="resetPin()">PIN बदला</button>`:`<div class="wrap">${btn("PIN विसरलात?","forgot=true;render()")}</div>`}
+function forgotBox(){if(loginAs==="customer")return `<div class="wrap">${link(db.wa,"मी माझा PIN विसरलो. कृपया पाठवा.","PIN विसरलात? मालकाला कळवा")}</div>`;return forgot?`${inp("rc","Recovery code")}${inp("np","नवीन ६ अंकी PIN","","password")}<button class="main" onclick="resetPin()">PIN बदला</button>`:`<div class="wrap">${btn("PIN विसरलात?","forgot=true;render()")}</div>`}
 let editId=null,user=null,loginAs="owner",tab="orders",qty=[0,0,0,0],form={},day=null;
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value.trim();
@@ -153,7 +153,7 @@ function settings(){return `<h2>दर आणि उपलब्धता</h2>${
 <label>हॉटेल WhatsApp (१० अंक)${inp("hw","WhatsApp नंबर",db.wa,"tel")}</label><label>नवीन मालक PIN${inp("op","रिकामे ठेवल्यास तोच")}</label><label>Recovery code (PIN विसरल्यास)${inp("code","Recovery code",db.code)}</label>
 <button class="main" onclick="saveSet()">सेव्ह करा</button><h2>Backup</h2><div class="wrap">${btn("Backup डाउनलोड","backup()")}</div><label>Backup परत आणा<input type="file" accept=".json" onchange="restore(this)"></label>`}
 function toggle(i){db.off=db.off.includes(i)?db.off.filter(x=>x!==i):[...db.off,i];save();render()}
-function saveSet(){db.rates=NAMES.map((n,i)=>Math.max(0,+$("r"+i).value||0));db.wa=val("hw");db.pin=val("op")||db.pin;db.code=val("code")||db.code;save();render();say("सेव्ह झाले.")}
+function saveSet(){db.rates=NAMES.map((n,i)=>Math.max(0,+$("r"+i).value||0));db.wa=val("hw");if(/^\d{6}$/.test(val("op")))db.pin=val("op");else if(val("op"))return say("मालक PIN ६ अंकी हवा.");db.code=val("code")||db.code;save();render();say("सेव्ह झाले.")}
 db.tx=db.tx||[];
 function expense(){const d=day||ymd();return `<h2>खर्च / इतर जमा</h2><input type="date" aria-label="तारीख" value="${d}" onchange="day=this.value;render()">
 <select id="tt" aria-label="प्रकार"><option>खर्च</option><option>जमा</option></select>${inp("tn","तपशील (भाजी, गॅस, पगार, मासिक फी)")}${inp("ta","रक्कम ₹","","number")}

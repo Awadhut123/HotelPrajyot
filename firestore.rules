@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function owner() { return request.auth != null && request.auth.uid == "OWNER_UID"; }
+  function member() { return request.auth != null && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
+  function phone() { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.phone; }
+  match /backup/{id} { allow read, write: if owner(); }
+  match /members/{id} { allow read: if owner() || (request.auth != null && request.auth.uid == id); allow write: if owner(); }
+  match /notice/{id} { allow read: if owner() || member(); allow write: if owner(); }
+  match /orders/{id} {
+   allow read: if owner() || (member() && resource.data.uid == request.auth.uid);
+   allow create: if member() && request.resource.data.uid == request.auth.uid && request.resource.data.phone == phone()
+     && request.resource.data.status == "नवीन" && request.resource.data.paid == false;
+   allow update: if owner() || (member() && resource.data.uid == request.auth.uid && resource.data.status == "नवीन"
+     && request.resource.data.status == "रद्द" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"]));
+   allow delete: if owner();
+  }
+ }
+}
